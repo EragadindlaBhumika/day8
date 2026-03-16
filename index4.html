@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Multiplayer Quiz</title>
+    <style>
+        body { margin: 0; font-family: Arial, sans-serif; background: #f5f8ff; color: #1a263d; }
+        .container { max-width: 900px; margin: 30px auto; padding: 20px; background: #fff; border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,0.08); }
+        h1 { margin-top: 0; }
+        .players { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 20px; }
+        .player { border: 1px solid #d6e0f0; border-radius: 8px; padding: 10px; background: #f9fbff; }
+        .question { margin-top: 16px; background: #e9f0ff; border-radius: 8px; padding: 14px; border: 1px solid #c8d8ff; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+        .option-btn { border: none; border-radius: 6px; background: #4f6cf2; color: white; padding: 10px 6px; font-size: 14px; cursor: pointer; }
+        .option-btn:hover { filter: brightness(1.05); }
+        .option-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .status { margin-top: 12px; border-radius: 6px; background: #eef3ff; padding: 8px; border: 1px solid #d8e2ff; }
+        .final { margin-top: 14px; font-weight: bold; font-size: 1.05rem; color: #0f3c9f; }
+        .start { margin-top: 8px; border: none; background: #2f7dff; color: white; padding: 10px 14px; border-radius: 6px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Multiplayer Quiz Game</h1>
+        <p>Two players answer the same question. Each player selects one option each round. Scores update in real time and winner is shown at end.</p>
+
+        <div class="players">
+            <div class="player">
+                <h3>Player 1</h3>
+                Score: <span id="score1">0</span><br>
+                Selected: <span id="selected1">none</span>
+            </div>
+            <div class="player">
+                <h3>Player 2</h3>
+                Score: <span id="score2">0</span><br>
+                Selected: <span id="selected2">none</span>
+            </div>
+        </div>
+
+        <div class="question">
+            <div id="questionText">Press Start to begin.</div>
+            <div class="options">
+                <button class="option-btn" data-choice="A" id="optA">A</button>
+                <button class="option-btn" data-choice="B" id="optB">B</button>
+                <button class="option-btn" data-choice="C" id="optC">C</button>
+                <button class="option-btn" data-choice="D" id="optD">D</button>
+            </div>
+        </div>
+
+        <div class="status" id="status">Round: 0 / 5. Both players must answer to process round.</div>
+        <div class="final" id="finalResult"></div>
+        <button class="start" id="startBtn">Start Game</button>
+    </div>
+    <script>
+        const questions = [
+            { q: 'Which planet is known as the Red Planet?', A: 'Venus', B: 'Mars', C: 'Jupiter', D: 'Saturn', ans: 'B' },
+            { q: 'Which gas do plants absorb from the atmosphere?', A: 'Oxygen', B: 'Nitrogen', C: 'Carbon Dioxide', D: 'Hydrogen', ans: 'C' },
+            { q: 'Who wrote "Romeo and Juliet"?', A: 'Shakespeare', B: 'Dickens', C: 'Austen', D: 'Hemingway', ans: 'A' },
+            { q: 'What is the capital of Japan?', A: 'Seoul', B: 'Tokyo', C: 'Beijing', D: 'Bangkok', ans: 'B' },
+            { q: 'Which is the smallest prime number?', A: '1', B: '2', C: '3', D: '0', ans: 'B' }
+        ];
+
+        const questionText = document.getElementById('questionText');
+        const optButtons = [...document.querySelectorAll('.option-btn')];
+        const status = document.getElementById('status');
+        const finalResult = document.getElementById('finalResult');
+        const startBtn = document.getElementById('startBtn');
+        const score1El = document.getElementById('score1');
+        const score2El = document.getElementById('score2');
+        const selected1El = document.getElementById('selected1');
+        const selected2El = document.getElementById('selected2');
+
+        let currentRound = 0;
+        let score1 = 0;
+        let score2 = 0;
+        let answers = { p1: null, p2: null };
+
+        function loadRound() {
+            const q = questions[currentRound];
+            questionText.innerHTML = `<strong>Q${currentRound + 1}.</strong> ${q.q}<br>A: ${q.A} &nbsp; B: ${q.B} &nbsp; C: ${q.C} &nbsp; D: ${q.D}`;
+            answers.p1 = null;
+            answers.p2 = null;
+            selected1El.textContent = 'none';
+            selected2El.textContent = 'none';
+            status.textContent = `Round: ${currentRound + 1} / ${questions.length}. Player 1 and Player 2 choose answers.`;
+            finalResult.textContent = '';
+            optButtons.forEach(btn => btn.disabled = false);
+        }
+
+        function processRound() {
+            const q = questions[currentRound];
+            if (answers.p1 === q.ans) score1++;
+            if (answers.p2 === q.ans) score2++;
+            score1El.textContent = score1;
+            score2El.textContent = score2;
+
+            currentRound++;
+            if (currentRound >= questions.length) {
+                let winner;
+                if (score1 > score2) winner = 'Player 1 wins!';
+                else if (score2 > score1) winner = 'Player 2 wins!';
+                else winner = 'It is a tie!';
+                finalResult.textContent = `Game over. ${winner} Final scores: P1 ${score1} - P2 ${score2}`;
+                questionText.textContent = 'Game complete. Click Start to play again.';
+                optButtons.forEach(btn => btn.disabled = true);
+                startBtn.textContent = 'Play Again';
+                return;
+            }
+            loadRound();
+        }
+
+        function chooseAnswer(player, choice) {
+            if (currentRound >= questions.length) return;
+
+            if (player === 1) {
+                answers.p1 = choice;
+                selected1El.textContent = choice;
+            } else {
+                answers.p2 = choice;
+                selected2El.textContent = choice;
+            }
+
+            if (answers.p1 && answers.p2) {
+                optButtons.forEach(btn => btn.disabled = true);
+                setTimeout(processRound, 400);
+            }
+        }
+
+        optButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const c = btn.dataset.choice;
+                if (!answers.p1) {
+                    chooseAnswer(1, c);
+                } else if (!answers.p2) {
+                    chooseAnswer(2, c);
+                }
+            });
+        });
+
+        startBtn.addEventListener('click', () => {
+            currentRound = 0;
+            score1 = 0;
+            score2 = 0;
+            score1El.textContent = '0';
+            score2El.textContent = '0';
+            startBtn.textContent = 'Restart';
+            loadRound();
+        });
+
+        // initial state
+        questionText.textContent = 'Press Start to begin the multiplayer quiz.';
+        optButtons.forEach(btn => btn.disabled = true);
+    </script>
+</body>
+</html>

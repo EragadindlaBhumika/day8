@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reaction Time Game</title>
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9fa;
+            font-family: Arial, sans-serif;
+        }
+        .game {
+            width: 420px;
+            text-align: center;
+            border-radius: 12px;
+            box-shadow: 0 8px 22px rgba(0,0,0,0.15);
+            background: #ffffff;
+            padding: 20px;
+        }
+        h1 { margin: 0 0 8px; font-size: 24px; }
+        .board {
+            margin: 15px auto;
+            height: 200px;
+            width: 100%;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            color: #fff;
+            user-select: none;
+            transition: background 0.2s ease;
+        }
+        .info { margin-top: 12px; color: #3a3a3a; }
+        .help { font-size: 0.9rem; color: #666; margin-top: 8px; }
+        button {
+            border: none;
+            background: #007bff;
+            color: white;
+            font-size: 16px;
+            border-radius: 8px;
+            padding: 10px 16px;
+            margin-top: 8px;
+            cursor: pointer;
+        }
+        button:hover { background: #0062d6; }
+    </style>
+</head>
+<body>
+    <div class="game">
+        <h1>Reaction Time Game</h1>
+        <div id="board" class="board" style="background:#6c757d;">Click to Start</div>
+        <div class="info">Last reaction: <span id="time">--</span> ms</div>
+        <div class="help">Wait for the color to change, then click as fast as possible.</div>
+        <button id="resetBtn">Reset</button>
+    </div>
+
+    <script>
+        const board = document.getElementById('board');
+        const timeEl = document.getElementById('time');
+        const resetBtn = document.getElementById('resetBtn');
+
+        let startTime = null;
+        let timeoutId = null;
+        let waitingForClick = false;
+
+        function randomColor() {
+            const r = Math.floor(Math.random() * 256);
+            const g = Math.floor(Math.random() * 256);
+            const b = Math.floor(Math.random() * 256);
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function startRound() {
+            if (timeoutId) {
+                clearTimeout(timeoutId);
+            }
+            board.textContent = 'Get ready...';
+            board.style.background = '#17a2b8';
+            waitingForClick = false;
+
+            const delay = 1200 + Math.random() * 2200;
+            timeoutId = setTimeout(() => {
+                board.style.background = randomColor();
+                board.textContent = 'CLICK NOW!';
+                startTime = performance.now();
+                waitingForClick = true;
+            }, delay);
+        }
+
+        board.addEventListener('click', () => {
+            if (!waitingForClick) {
+                // clicked too early, start again
+                board.style.background = '#dc3545';
+                board.textContent = 'Too soon! Wait for color.';
+                waitingForClick = false;
+                if (timeoutId) clearTimeout(timeoutId);
+                setTimeout(startRound, 800);
+                return;
+            }
+
+            const reaction = performance.now() - startTime;
+            timeEl.textContent = reaction.toFixed(0);
+            board.style.background = '#28a745';
+            board.textContent = 'Great! Click to play again';
+            waitingForClick = false;
+        });
+
+        board.addEventListener('dblclick', (e) => {
+            e.preventDefault();
+        });
+
+        board.addEventListener('click', () => {
+            if (!waitingForClick && startTime !== null && board.textContent.includes('Great!')) {
+                startRound();
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            if (timeoutId) clearTimeout(timeoutId);
+            startTime = null;
+            waitingForClick = false;
+            timeEl.textContent = '--';
+            board.style.background = '#6c757d';
+            board.textContent = 'Click to Start';
+        });
+
+        board.addEventListener('click', () => {
+            if (board.textContent === 'Click to Start') {
+                startRound();
+            }
+        });
+    </script>
+</body>
+</html>
